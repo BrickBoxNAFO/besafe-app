@@ -103,6 +103,8 @@ export default async function RootLayout({ children }) {
           <main>{children}</main>
           <Footer />
         </PricingProvider>
+        {/* FrogsDen Popup — shows on every page after 20% scroll */}
+        <script src="https://frogsden.com/frogsden-popup.js" defer></script>
       </body>
     </html>
   )
