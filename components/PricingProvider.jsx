@@ -9,10 +9,20 @@ export function PricingProvider({ children }) {
   const [regionCode, setRegionCode] = useState('US')
 
   useEffect(() => {
+    // Look up the visitor's country once and remember it, instead of calling
+    // /api/geo (a server function) on every single page view.
+    try {
+      const cached = localStorage.getItem('hs_region')
+      if (cached) { setRegionCode(cached); return }
+    } catch {}
     fetch('/api/geo')
       .then(r => r.json())
       .then(d => {
-        if (d.country) setRegionCode(countryToRegion(d.country))
+        if (d.country) {
+          const rc = countryToRegion(d.country)
+          setRegionCode(rc)
+          try { localStorage.setItem('hs_region', rc) } catch {}
+        }
       })
       .catch(() => {
         try {
