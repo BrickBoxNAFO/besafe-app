@@ -16,6 +16,13 @@ import { NextResponse } from 'next/server'
 // response (for the browser). Server components' subsequent getUser() calls
 // just validate — no refresh, no cookie rotation, no data loss.
 export async function middleware(request) {
+  // No Supabase auth cookie = no session to refresh. Skip the Supabase call
+  // entirely for anonymous visitors and bots (saves CPU on every request).
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') && c.name.includes('auth-token'))
+  if (!hasAuthCookie) return NextResponse.next()
+
   try {
     const { supabase, supabaseResponse } = createClient(request)
     // Refresh the session. supabaseResponse gets the new cookies on its way
@@ -30,5 +37,8 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/stripe-webhook).*)'],
+  matcher: [
+    // Skip static files, images, the public blog, SEO files and the Stripe webhook.
+    '/((?!_next/static|_next/image|favicon.ico|api/stripe-webhook|blog|sitemap.xml|robots.txt|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|mp3|mp4|txt|xml|pdf)$).*)',
+  ],
 }
