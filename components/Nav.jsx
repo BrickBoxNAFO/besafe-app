@@ -18,6 +18,10 @@ export default function Nav({ initialLoggedIn = false }) {
 
   // Fetch full user info + purchases from server endpoint (uses getUser under the hood)
   const refreshAuthState = async () => {
+    // Only hit /api/me if a Supabase auth cookie exists. Anonymous visitors
+    // and bots have no session, so skip the server call entirely.
+    const hasAuth = typeof document !== 'undefined' && document.cookie.split(';').some(c => { const n = c.trim().split('=')[0]; return n.startsWith('sb-') && n.includes('auth-token') })
+    if (!hasAuth) { setUser(null); setPurchases([]); return }
     try {
       const res = await fetch('/api/me', { cache: 'no-store', credentials: 'include' })
       if (!res.ok) { setUser(null); setPurchases([]); return }
@@ -35,7 +39,6 @@ export default function Nav({ initialLoggedIn = false }) {
   }
 
   useEffect(() => {
-    refreshAuthState()
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') { setUser(null); setPurchases([]) }
       else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') { refreshAuthState() }
