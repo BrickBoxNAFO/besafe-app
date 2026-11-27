@@ -1,6 +1,5 @@
 import './globals.css'
 import { Suspense } from 'react'
-import { cookies } from 'next/headers'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import { PricingProvider } from '@/components/PricingProvider'
@@ -18,7 +17,9 @@ export const metadata = {
   },
 }
 
-export const dynamic = 'force-dynamic'
+// No force-dynamic / cookies() in the root layout: it wraps every page, so
+// either forced ALL pages (incl. every blog article) to render on each request.
+// Auth pages (dashboard, library, course, family) opt into dynamic themselves.
 
 // Site-wide Organization + WebSite JSON-LD. Injected once in the root layout
 // so every page carries the publisher identity. This is what lets Google/Bing
@@ -58,7 +59,7 @@ const websiteJsonLd = {
   },
 }
 
-export default async function RootLayout({ children }) {
+export default function RootLayout({ children }) {
   // CRITICAL: Layout does NOT call Supabase. Calling getUser() here would
   // trigger a token refresh in a server component, and server components
   // cannot persist new cookies — causing the subsequent page's getUser()
@@ -66,10 +67,6 @@ export default async function RootLayout({ children }) {
   //
   // Instead: just check if an auth cookie is present. Nav will fetch user
   // details client-side via /api/me. Session refresh happens in middleware.
-  const cookieStore = await cookies()
-  const hasAuthCookie = cookieStore.getAll().some(c =>
-    c.name.startsWith('sb-') && c.name.includes('auth-token')
-  )
 
   return (
     <html lang="en">
@@ -99,7 +96,7 @@ export default async function RootLayout({ children }) {
           <Suspense fallback={null}>
             <ScrollToTop />
           </Suspense>
-          <Nav initialLoggedIn={hasAuthCookie} />
+          <Nav />
           <main>{children}</main>
           <Footer />
         </PricingProvider>
